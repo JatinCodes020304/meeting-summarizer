@@ -1,0 +1,22 @@
+version: "3.8"
+
+# Run with: docker compose up -d
+# Stop with: docker compose down
+# This matches the default values in backend/src/main/resources/application.properties
+# so the backend connects with zero extra configuration.
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: meeting-summarizer-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: meeting_summarizer
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+volumes:
+  mysql_data:

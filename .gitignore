@@ -1,0 +1,20 @@
+# Backend (Maven/Java)
+backend/target/
+*.class
+
+# Frontend (Node/Vite)
+frontend/node_modules/
+frontend/dist/
+
+# Env / secrets
+.env
+*.env.local
+application-local.properties
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# OS
+.DS_Store
