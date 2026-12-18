@@ -1,198 +1,268 @@
-# Meeting Summarizer
+ # Meeting Summarizer — AI-Powered Meeting Intelligence
 
-Upload a meeting recording, get back a transcript, an AI-generated summary,
-key decisions, and action items — automatically.
+Meeting Summarizer converts recorded meetings into structured, searchable information.
 
-## 1. Overview
+Upload an audio recording and the application generates a transcript, meeting summary, key decisions, and actionable tasks using speech recognition and generative AI.
 
-This app takes a meeting audio file and runs it through a simple pipeline:
+**GitHub:** https://github.com/JatinCodes020304/meeting-summarizer
 
-```
-Audio file
-   → Spring Boot backend
-   → Deepgram (speech-to-text)
-   → Transcript
-   → Google Gemini (analysis)
-   → Summary + Key Decisions + Action Items
-   → Saved to MySQL
-   → Shown in the React frontend
-```
+## Overview
 
-## 2. Features
+Meeting recordings often contain important decisions, responsibilities, and deadlines that are difficult to track manually.
 
-- Upload a meeting audio file (MP3, WAV, M4A, MP4)
-- Automatic transcription via Deepgram
-- AI-generated summary, key decisions, and action items via Google Gemini
-- Action items include task, responsible person, and deadline — only when
-  the transcript actually states them (nothing is invented)
-- Results are saved to MySQL and viewable later
-- Clear error messages if a step fails (bad file, API failure, empty transcript, etc.)
+Meeting Summarizer automates this process through a backend pipeline combining speech-to-text transcription and LLM-based analysis.
 
-## 3. Technology stack
+The system transforms unstructured audio into structured meeting information that can be stored and reviewed later.
 
-| Layer     | Technology                     |
-|-----------|---------------------------------|
-| Frontend  | React + Vite                   |
-| Backend   | Java 21 + Spring Boot 3         |
-| Database  | MySQL 8                        |
-| ASR       | Deepgram API                    |
-| LLM       | Google Gemini API                |
-| Dev tools | Git, GitHub, Postman, Docker (for MySQL) |
+## Features
 
-## 4. System architecture
+- **Audio Upload:** Upload MP3, WAV, M4A, and MP4 recordings.
+- **Speech-to-Text:** Uses Deepgram to convert audio into text.
+- **AI Summarization:** Uses Google Gemini to generate concise meeting summaries.
+- **Key Decisions:** Extracts important decisions from the transcript.
+- **Action Items:** Identifies tasks, responsible people, and deadlines when explicitly stated.
+- **Persistent Storage:** Saves processed meetings in MySQL.
+- **Meeting History:** Retrieve previously processed meetings.
+- **Error Handling:** Returns readable errors for invalid files, failed API requests, and empty transcripts.
 
-```
-backend/
-└── src/main/java/com/meetingsummarizer/backend/
-    ├── controller/   → REST endpoints (HTTP in/out)
-    ├── service/      → business logic (Deepgram call, Gemini call, orchestration)
-    ├── repository/   → database access (Spring Data JPA)
-    ├── model/        → the Meeting database entity
-    ├── dto/          → request/response shapes sent to the frontend
-    ├── config/       → CORS + HTTP client setup
-    └── exception/    → custom errors + a global handler that turns
-                         failures into clean JSON messages
-```
+The application instructs the AI to avoid inventing information that is not present in the transcript.
 
-## 5. Project structure
+## Processing Pipeline
 
-```
-meeting-summarizer/
-├── backend/     Spring Boot API (Java)
-├── frontend/    React + Vite UI
-├── docker-compose.yml   one-command local MySQL
-└── README.md    you are here
+```text
+             Audio Upload
+                  |
+                  v
+            React Frontend
+                  |
+                  v
+          Spring Boot Backend
+                  |
+                  v
+           Deepgram API
+                  |
+                  v
+             Transcript
+                  |
+                  v
+            Gemini API
+                  |
+                  v
+        Structured AI Output
+         /        |        \
+        v         v         v
+     Summary  Decisions  Action Items
+                  |
+                  v
+               MySQL
+                  |
+                  v
+          React Results UI
 ```
 
-## 6. Prerequisites
+## Technology Stack
 
-Install these on your own computer first:
+| Layer | Technology |
+|---|---|
+| Frontend | React, Vite |
+| Backend | Java 21, Spring Boot 3 |
+| Database | MySQL 8 |
+| ORM | Spring Data JPA |
+| Speech Recognition | Deepgram API |
+| LLM | Google Gemini API |
+| Containerization | Docker |
+| Development Tools | Git, GitHub, Postman, IntelliJ IDEA |
 
-- **Java 21** (or newer) — [adoptium.net](https://adoptium.net)
-- **IntelliJ IDEA Community Edition** (free) — [jetbrains.com/idea/download](https://www.jetbrains.com/idea/download/)
-- **Node.js 18+** — [nodejs.org](https://nodejs.org)
-- **Docker Desktop** (for MySQL) — [docker.com/products/docker-desktop](https://www.docker.com/products/docker-desktop/)
-  - Don't want Docker? You can install MySQL directly instead — see section 9.
-- A **Deepgram API key** (free, no credit card) — [console.deepgram.com](https://console.deepgram.com)
-- A **Google Gemini API key** — [aistudio.google.com](https://aistudio.google.com)
+## API Endpoints
 
-## 7. Running the backend
-
-1. Start MySQL:
-   ```
-   docker compose up -d
-   ```
-2. Open the `backend` folder in IntelliJ (File → Open). It will download the
-   required libraries automatically the first time (needs internet).
-3. Set your API keys as environment variables before running. Easiest way
-   in IntelliJ:
-   - Click the run configuration dropdown (top right) → **Edit Configurations**
-   - Select `BackendApplication` → **Environment variables** → add:
-     ```
-     DEEPGRAM_API_KEY=your-deepgram-key
-     GEMINI_API_KEY=AIza...
-     ```
-   - Click OK
-4. Run `BackendApplication.java` (green ▶ arrow next to `main`).
-5. Confirm it's working: open `http://localhost:8080/api/health` in a
-   browser — you should see `{"status":"ok"}`.
-
-See `backend/.env.example` for the full list of variables the backend reads.
-
-## 8. Running the frontend
-
-```
-cd frontend
-npm install
-npm run dev
-```
-
-Open the URL it prints (usually `http://localhost:5173`).
-
-If your backend runs somewhere other than `http://localhost:8080`, copy
-`frontend/.env.example` to `frontend/.env` and update `VITE_API_BASE_URL`.
-
-## 9. Database setup
-
-**Option A — Docker (recommended):**
-```
-docker compose up -d
-```
-This creates a `meeting_summarizer` database automatically, matching the
-backend's default settings — no extra steps needed.
-
-**Option B — MySQL already installed locally:**
-Create the database manually:
-```sql
-CREATE DATABASE meeting_summarizer;
-```
-Then set `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` environment variables to
-match your local setup (see `backend/.env.example`).
-
-The `meetings` table itself is created automatically by Spring Boot/Hibernate
-the first time the backend starts — no manual SQL needed beyond creating
-the database itself.
-
-## 10. Environment variables
-
-| Variable | Used by | Example |
+| Method | Endpoint | Description |
 |---|---|---|
-| `DEEPGRAM_API_KEY` | Deepgram transcription | `xxxxxxxx...` |
-| `GEMINI_API_KEY` | Gemini analysis | `AIza...` |
-| `DB_URL` | MySQL connection | `jdbc:mysql://localhost:3306/meeting_summarizer` |
-| `DB_USERNAME` | MySQL connection | `root` |
-| `DB_PASSWORD` | MySQL connection | `root` |
-| `VITE_API_BASE_URL` (frontend) | Where the frontend sends requests | `http://localhost:8080` |
+| POST | `/api/meetings/process` | Upload and process a meeting recording |
+| GET | `/api/meetings` | Retrieve processed meetings |
+| GET | `/api/meetings/{id}` | Retrieve one meeting |
+| GET | `/api/health` | Health check |
 
-None of these are committed to Git — see `.env.example` files for reference.
+The processing endpoint accepts `multipart/form-data` with a field named `audio`.
 
-## 11. API endpoints
-
-| Method | Path | Purpose |
-|---|---|---|
-| `POST` | `/api/meetings/process` | Upload audio, run the full pipeline, return the result |
-| `GET`  | `/api/meetings` | List all previously processed meetings |
-| `GET`  | `/api/meetings/{id}` | Get one meeting's full detail |
-| `GET`  | `/api/health` | Health check |
-
-`POST /api/meetings/process` expects `multipart/form-data` with a field
-named `audio` containing the file.
-
-## 12. Example output
+## Example Output
 
 ```json
 {
   "id": 1,
   "filename": "team-sync.mp3",
-  "transcript": "John: We need to complete the backend API by Friday...",
-  "summary": "The team discussed backend development, documentation, and deployment...",
+  "transcript": "The team discussed backend development...",
+  "summary": "The team reviewed backend progress and upcoming tasks.",
   "keyDecisions": [
-    "Application will be deployed using AWS.",
-    "Backend API should be completed by Friday."
+    "The backend API should be completed by Friday."
   ],
   "actionItems": [
-    { "task": "Complete backend API", "person": "John", "deadline": "Friday" },
-    { "task": "Prepare documentation", "person": "Sarah", "deadline": null }
+    {
+      "task": "Complete backend API",
+      "person": "John",
+      "deadline": "Friday"
+    }
   ],
   "createdAt": "2026-08-23T10:15:00"
 }
 ```
 
-## 13. How the ASR + LLM pipeline works
+The example is illustrative; actual results depend on the uploaded recording.
 
-1. The React frontend uploads the audio file to `POST /api/meetings/process`.
-2. The backend forwards the audio to the Deepgram API and receives a
-   plain-text transcript back.
-3. The backend sends that transcript to Google Gemini with a strict prompt
-   instructing it to return summary, key decisions, and action items as
-   JSON — and to never invent information not present in the transcript.
-4. The backend parses that JSON, saves everything to MySQL, and returns
-   the structured result to the frontend for display.
+## Backend Architecture
 
-## 14. Notes
+```text
+backend/
+└── src/main/java/com/meetingsummarizer/backend/
+    ├── controller/
+    ├── service/
+    ├── repository/
+    ├── model/
+    ├── dto/
+    ├── config/
+    └── exception/
+```
 
-- No authentication/user accounts — out of scope for this assignment.
-- No real-time transcription — audio is processed as a single request.
-- Kept deliberately simple per the assignment's evaluation focus:
-  transcription accuracy, summary quality, prompt effectiveness, and
-  clean code structure.
+Responsibilities:
+
+- **Controller:** Handles HTTP requests and responses.
+- **Service:** Coordinates transcription, AI analysis, and business logic.
+- **Repository:** Handles database operations.
+- **Model:** Defines persisted meeting data.
+- **DTO:** Defines request and response structures.
+- **Config:** Configures application integrations.
+- **Exception:** Handles errors and produces consistent API responses.
+
+## How the AI Pipeline Works
+
+1. The frontend uploads a meeting recording.
+2. The backend forwards the audio to Deepgram.
+3. Deepgram returns a transcript.
+4. The backend sends the transcript to Gemini.
+5. Gemini generates structured JSON containing the summary, key decisions, and action items.
+6. The backend parses the response and persists the meeting in MySQL.
+7. The frontend displays the generated results.
+
+The prompt instructs Gemini not to invent action items, responsible people, or deadlines that are not supported by the transcript.
+
+## Local Development
+
+### Requirements
+
+- Java 21 or newer
+- Maven
+- Node.js 18 or newer
+- Docker Desktop or local MySQL
+- Deepgram API key
+- Google Gemini API key
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/JatinCodes020304/meeting-summarizer.git
+cd meeting-summarizer
+```
+
+### 2. Start MySQL
+
+```bash
+docker compose up -d
+```
+
+### 3. Configure API Keys
+
+Set the following environment variables for the backend:
+
+```text
+DEEPGRAM_API_KEY=your_deepgram_key
+GEMINI_API_KEY=your_gemini_key
+```
+
+Also configure database variables if your local configuration differs from the defaults:
+
+```text
+DB_URL
+DB_USERNAME
+DB_PASSWORD
+```
+
+Refer to `backend/.env.example` for the full configuration.
+
+Never commit real API keys or passwords.
+
+### 4. Start the Backend
+
+Open the backend folder in IntelliJ IDEA and run:
+
+```text
+BackendApplication.java
+```
+
+The default health endpoint is:
+
+```text
+http://localhost:8080/api/health
+```
+
+### 5. Start the Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open the frontend URL printed by Vite, usually:
+
+```text
+http://localhost:5173
+```
+
+If the backend uses a different address, configure `VITE_API_BASE_URL` in the frontend environment file.
+
+## Database
+
+The application uses MySQL 8.
+
+Docker Compose starts a `meeting_summarizer` database using the project's default configuration.
+
+The `meetings` table is created automatically by Spring Boot and Hibernate when the backend starts.
+
+## Testing and Verification
+
+The README does not currently document a verified test count.
+
+Recommended verification before presenting the project:
+
+- Test successful audio uploads.
+- Test invalid file formats.
+- Test Deepgram API failures.
+- Test Gemini API failures.
+- Test malformed AI responses.
+- Test empty transcripts.
+- Test persistence and retrieval of processed meetings.
+- Test frontend handling of failed processing requests.
+
+## Current Limitations
+
+- No authentication or user accounts.
+- No real-time transcription.
+- Audio is processed as a single request.
+- Processing depends on external Deepgram and Gemini services.
+- AI output quality depends on audio clarity and transcription accuracy.
+
+## Future Improvements
+
+- Speaker identification and diarization.
+- Background processing for long recordings.
+- Real-time meeting transcription.
+- User authentication and meeting ownership.
+- Search across previously processed meetings.
+- Better transcript confidence and error handling.
+- Export summaries to PDF or Markdown.
+- More comprehensive automated tests.
+
+## AI Usage Disclosure
+
+Google Gemini is used for meeting analysis and structured output generation. Deepgram provides speech-to-text transcription.
+
+The application uses a structured processing pipeline to transform meeting audio into summaries, decisions, and action items.
